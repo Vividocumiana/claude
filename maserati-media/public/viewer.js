@@ -1,4 +1,4 @@
-/* Maserati – FaSTLAne 2030 / Maserati Day · Media viewer
+/* Maserati – Maserati Day · Media viewer
  * Usage: <div data-stl-media="fiat/photos"></div>
  *        <script src="https://<media-host>/viewer.js" defer></script>
  */

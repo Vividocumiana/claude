@@ -17,7 +17,7 @@
 // Maserati media viewer (Cloudflare Worker + R2). Files come from the document's "Media Folder".
 var STL_MEDIA_HOST = "https://mas26-media.toolpress.workers.dev";
 document.addEventListener('DOMContentLoaded',function(){
-  var h=document.querySelector('h4.h2');if(h&&h.textContent.trim()){document.title=h.textContent.trim()+' – FaSTLAne 2030 / Maserati Day Press Kit';}
+  var h=document.querySelector('h4.h2');if(h&&h.textContent.trim()){document.title=h.textContent.trim()+' – Maserati Day Press Kit';}
   // Technical sheet badge (list kept by the Press Kit Manager), added after the category badges
   var slug=location.pathname.replace(/\/+$/,'').split('/').pop(), badges=document.querySelectorAll('.testimonial-badge'), last=badges[badges.length-1];
   if(window.fetch&&last){fetch(STL_MEDIA_HOST+'/api/sheets').then(function(r){return r.json();}).then(function(j){

@@ -1,4 +1,4 @@
-// Maserati – FaSTLAne 2030 / Maserati Day media service.
+// Maserati – Maserati Day media service.
 // Serves press materials stored in R2 to the Webflow site (public, read-only API)
 // and powers the password-protected /upload page.
 //
