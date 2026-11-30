@@ -34,7 +34,10 @@ document.addEventListener("DOMContentLoaded",function(){document.querySelectorAl
 /* When at least one model has its render, every item is taller: render above, name below */
 [data-brandbar].has-renders [data-bb-link]{flex-direction:column;gap:2px;height:82px;min-width:120px}
 [data-bb-link]:not(.has-logo) [data-bb-logo]{display:none}
-@media (max-width:767px){[data-brandbar]{padding:10px 16px}[data-brandbar] .w-dyn-items{justify-content:flex-start}[data-bb-link]{height:44px;min-width:76px;padding:0 12px}[data-bb-logo]{height:36px;max-width:100px}[data-brandbar].has-renders [data-bb-link]{height:68px;min-width:96px}}
+/* Maserati Day: the logo already carries the name, so no label under it */
+[data-bb-link].logo-only [data-bb-name]{display:none}
+[data-bb-link].logo-only [data-bb-logo]{height:62px;max-width:150px}
+@media (max-width:767px){[data-brandbar]{padding:10px 16px}[data-brandbar] .w-dyn-items{justify-content:flex-start}[data-bb-link]{height:44px;min-width:76px;padding:0 12px}[data-bb-logo]{height:36px;max-width:100px}[data-brandbar].has-renders [data-bb-link]{height:68px;min-width:96px}[data-bb-link].logo-only [data-bb-logo]{height:50px;max-width:120px}}
 </style>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
@@ -50,9 +53,10 @@ document.addEventListener('DOMContentLoaded', function () {
     // No logo yet (empty image): the brand name is shown instead
     if (img && src && !img.classList.contains('w-dyn-bind-empty') && !/placeholder/i.test(src)) {
       a.classList.add('has-logo'); bar.classList.add('has-renders');
+      if (slug === 'maserati-day') a.classList.add('logo-only');
       img.loading = 'eager'; img.removeAttribute('srcset'); img.removeAttribute('sizes');
       if (!img.complete) { img.src = src; }
-      img.addEventListener('error', function () { a.classList.remove('has-logo'); });
+      img.addEventListener('error', function () { a.classList.remove('has-logo'); a.classList.remove('logo-only'); });
     }
     var name = a.querySelector('[data-bb-name]'); if (name) a.setAttribute('aria-label', name.textContent.trim());
     if (slug) a.setAttribute('href', '/events/' + slug);
