@@ -3,7 +3,7 @@
 Copy of `stellantis-media/` adapted for the Maserati press kit (10 December 2026, English only).
 How the whole thing works: `../PRESSKIT-PLAYBOOK.md` and `../stellantis-media/README.md`.
 
-- Site: https://fastlane-2030-maserati-day-2026.com (Webflow duplicate of "Stellantis Mondial Auto Paris 2026")
+- Site: https://www.maserati-day-2026-modena.com (Webflow duplicate of "Stellantis Mondial Auto Paris 2026")
 - Worker / bucket: `mas26-media` (planned URL https://mas26-media.toolpress.workers.dev, upload at `/upload/`)
 - The Stellantis "brands" are the 6 **models**, in this order: Concept, Grecale, GranTurismo, GranCabrio,
   MCPura, GT2 Stradale (Events items, `sort-order` 1–6). The Press Kit Manager calls them "Modelli".
@@ -53,7 +53,7 @@ Open points:
 
 Agreed with the client on 24 Nov 2026: Base level + basic numbers (total visits, downloads, QR code vs direct link).
 
-- The QR code must point to `https://fastlane-2030-maserati-day-2026.com/?src=qr`; every other link without the parameter.
+- The QR code must point to `https://www.maserati-day-2026-modena.com/?src=qr`; every other link without the parameter.
 - Site: registered inline script `MaseratiStats` (Webflow → site scripts, footer, source in `site/webflow-code/stats-beacon.js`)
   sends `POST /t {p: path, l: 1 if first page of a visit, q: 1 if ?src=qr}`. No cookie, no storage.
 - Worker: counts page views, visits (QR / link), `/f/...?dl` downloads and ZIPs; bots excluded; country from Cloudflare.

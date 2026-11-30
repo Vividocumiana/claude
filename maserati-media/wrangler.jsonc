@@ -7,7 +7,7 @@
   "vars": {
     "WEBFLOW_DOCS_COLLECTION": "6b045175d646a29758a3b1a8",   // All Documents
     "WEBFLOW_EVENTS_COLLECTION": "6b045175d646a29758a3b1a5", // Events (one per model)
-    "SITE_URL": "https://fastlane-2030-maserati-day-2026.com",
+    "SITE_URL": "https://www.maserati-day-2026-modena.com",
     // Other collections editable from the manager (fields shown in this order)
     "CMS_COLLECTIONS": {
       "brands": {
