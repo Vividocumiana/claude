@@ -312,7 +312,7 @@ def build(token, today, probe=False):
             continue
         # relazione progetto — Vivido: "Vivido Project" → fallback "Collaborator Project"
         # → fallback Nest " Project"/"Project". projectId resta solo se linka un progetto reale.
-        proj_rel = pr.get("Vivido Project") or pr.get(" Project") or pr.get("Project") or []
+        proj_rel = pr.get("Progetto") or pr.get("Vivido Project") or pr.get(" Project") or pr.get("Project") or []
         proj = proj_map.get(norm_id(proj_rel[0])) if proj_rel else None
         proj_name = proj["name"] if proj else None
         if not proj_name:
@@ -321,7 +321,8 @@ def build(token, today, probe=False):
                 proj_name = collab_map.get(norm_id(cp_rel[0]))
         # owner = Account/Person (people) + Assigned (relation) + Team Member (relation, Vivido)
         owners = []
-        for person in (pr.get("Account") or pr.get("Person") or []):
+        # Schema 2026-11: "Team member" (people) = esecutore, fallback "Lead" (people)
+        for person in (pr.get("Team member") or pr.get("Lead") or pr.get("Account") or pr.get("Person") or []):
             owners.append(person.get("name") or USER_NAMES.get(person.get("id")) or person.get("id"))
         for aid in (pr.get("Assigned") or []):
             nm = team_map.get(norm_id(aid))
