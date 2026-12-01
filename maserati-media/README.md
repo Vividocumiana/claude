@@ -43,7 +43,7 @@ Open points:
 | Decisions of 25 Nov: colour option 3 with the event key visual; home title = "Press Kit" + small "FaSTLAne 2030" + large "Maserati Day", no slash (styles `hero-fastlane`, `hero-maserati-day`); main event name "FaSTLAne 2030 Maserati Day". The slash is still in the footer, tab titles, password page and intro sentence | Webflow |
 | SAMPLE CONTENT for the mockup (25 Nov), to delete before going live: 18 documents ("<Model> – Photo gallery / Video / Press release", description "Sample … for the mockup."), 3 contacts "Name Surname (sample)", model descriptions starting with "Sample text:" | Press Kit Manager |
 | Key visual at full quality (now the 2000 px copy from chat) | `site/covers/`, `public/upload/cover*.webp`, `og.jpg` |
-| Favicon / webclip: upload by hand (no API) | `site/favicon/` |
+| Favicon / touch icon: added by the registered site script `maseratiicons` (header), files served by the worker (`/upload/favicon-32.png`, `/upload/apple-touch-icon.png`). Still worth uploading `site/favicon/*` in Site settings → General → Icons | `site/favicon/` |
 | Legal pages: see `site/webflow-code/legal-pages.md` | Webflow |
 | `test/e2e.mjs` passed against the live service (`BRAND=grecale BRAND_NAME=Grecale LEGACY=0`); mock fixtures and `e2e-cms`/`e2e-folders` still use Stellantis brand names, not run | `test/` |
 | `[TEST] Grecale press materials` (published, flagged technical sheet) is the test document: delete it from the Manager before going live | Press Kit Manager → Grecale |
