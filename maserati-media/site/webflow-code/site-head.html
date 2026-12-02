@@ -13,7 +13,7 @@
 /* Navbar links added as plain links (Media Site): behave like the other navbar links (mobile menu alignment + closes the menu on tap) */
 document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("a.nav-link:not(.w-nav-link)").forEach(function(a){a.classList.add("w-nav-link");a.addEventListener("click",function(){var b=document.querySelector(".w-nav-button.w--open");if(b)setTimeout(function(){b.click();},50);});});});
 </script>
-<!-- Models row (model pages + Models page): full-width strip under the fixed navbar: the "Maserati Day" page (logo) first, then the models.
+<!-- Models row (model pages + Models page): full-width strip under the fixed navbar: the "Maserati Day" page first (logo only, no label), then the models.
      A model shows its render ("Logo" field, Press Kit Manager) with the name below; without a render only the name. -->
 <style>
 [data-brandbar]{margin-top:96px;background:#fff;border-bottom:1px solid #e6e6ea;padding:12px 16px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
@@ -67,23 +67,4 @@ document.addEventListener('DOMContentLoaded', function () {
   center(); window.addEventListener('load', center);
 });
 </script>
-<!-- Embargo notice shown on every page until the embargo ends (no password gate: removed on 25 Nov 2026, see password-gate.html):
-     a fixed strip above the navbar; navbar and page move down by its height -->
-<style>
-#mas-embargo{position:fixed;top:0;left:0;right:0;z-index:1001;height:32px;display:flex;align-items:center;justify-content:center;background:#B3121F;color:#fff;font-family:var(--mainfont),Arial,sans-serif;font-size:13px;line-height:1.2;font-weight:600;letter-spacing:.02em;padding:0 12px;text-align:center}
-html.mas-emb body{padding-top:32px}
-html.mas-emb .navbar{top:32px}
-@media (max-width:479px){#mas-embargo{font-size:12px;letter-spacing:0}}
-</style>
-<script>
-(function(){
-  if (Date.now() >= Date.parse("2026-12-10T17:00:00+01:00")) return;
-  document.documentElement.classList.add('mas-emb');
-  document.addEventListener('DOMContentLoaded', function () {
-    if (document.getElementById('mas-embargo')) return;
-    var n = document.createElement('div'); n.id = 'mas-embargo'; n.setAttribute('role', 'note');
-    n.textContent = 'Contents under embargo until 10/12/2026 5:00 p.m.';
-    document.body.insertBefore(n, document.body.firstChild);
-  });
-})();
-</script>
+<!-- No embargo notice: the red strip above the navbar was removed on 2 Dec 2026 at the client's request (kept in embargo-strip.html). -->
