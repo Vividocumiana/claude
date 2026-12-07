@@ -11,7 +11,7 @@
     // Other collections editable from the manager (fields shown in this order)
     "CMS_COLLECTIONS": {
       "brands": {
-        "id": "6b045175d646a29758a3b1a5", "title": "Modelli", "singular": "Modello", "sort": "sort-order", "noDelete": true,
+        "id": "6b045175d646a29758a3b1a5", "title": "Modelli", "singular": "Modello", "sort": "sort-order", "noDelete": true, "multiline": ["event-description"],
         "fields": ["name", "logo", "event-description", "event-key-visual", "event-date", "sort-order", "media-site-link", "instagram", "tiktok", "linkedin", "facebook"],
         "filter": { "main-event": false },
         "defaults": { "main-event": false, "multimarket-event": true, "embargo": true, "status": "2473844870a72a60d721c34e8011ccdb", "event-reference": "6b045175d646a29758a3b25d", "event-date": "10 December 2026" },

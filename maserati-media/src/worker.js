@@ -365,6 +365,15 @@ function cmsConfig(env) {
   if (typeof c === "string") { try { c = JSON.parse(c); } catch (e) { c = {}; } }
   return c;
 }
+// Webflow single-line text fields turn a line break into a space, so a break is stored as a space followed by an
+// invisible character (U+2063): the site script turns it into a real line break, the Manager shows it as a new line.
+const BREAK = " \u2063";
+function showBreaks(schema, item) {
+  if (!item || !item.data) return item;
+  const data = { ...item.data };
+  for (const f of schema.fields) if (f.multiline && typeof data[f.slug] === "string") data[f.slug] = data[f.slug].replace(/\s*\u2063\s*/g, "\n");
+  return { ...item, data };
+}
 const EDITABLE = ["PlainText", "Email", "Phone", "Link", "Switch", "Option", "Number", "Reference", "MultiReference", "Image"];
 const IMG_TYPES = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/svg+xml": "svg", "image/gif": "gif" };
 async function cmsSchema(wf, conf) {
@@ -376,6 +385,8 @@ async function cmsSchema(wf, conf) {
     options: f.type === "Option" ? ((f.validations && f.validations.options) || []).map((o) => ({ id: o.id, name: o.name })) : undefined,
     ref: f.type === "Reference" || f.type === "MultiReference" ? f.validations && f.validations.collectionId : undefined,
     max: f.validations && f.validations.maxLength,
+    // Long text (conf.multiline lists the field slugs): line breaks are kept and shown on the site
+    multiline: f.type === "PlainText" && (conf.multiline || []).includes(f.slug) ? true : undefined,
   }));
   return { name: meta.name, singular: meta.singular, fields };
 }
@@ -396,7 +407,13 @@ function cmsValue(f, v, refIds) {
       if (!/^https?:\/\/[^/]+\/f\/_img\//.test(u)) fail("Carica di nuovo l’immagine “" + f.name + "”");
       return { url: u, alt: String(v.alt || "").slice(0, 200) };
     }
-    default: { const t = String(v).replace(/\s+/g, " ").trim(); if (f.max && t.length > f.max) fail("“" + f.name + "” è troppo lungo"); return t; }
+    default: {
+      const t = f.multiline
+        ? String(v).replace(/\u2063/g, "").replace(/\r\n?/g, "\n").split("\n").map((l) => l.replace(/\s+/g, " ").trim()).filter(Boolean).join(BREAK)
+        : String(v).replace(/\s+/g, " ").trim();
+      if (f.max && t.length > f.max) fail("“" + f.name + "” è troppo lungo");
+      return t;
+    }
   }
 }
 async function cms(req, env, url, rest) {
@@ -419,7 +436,7 @@ async function cms(req, env, url, rest) {
   // conf.filter: only items whose fields match (e.g. brands: not the main event)
   const visible = (i) => Object.entries(c.filter || {}).every(([k, v]) => (i.data[k] == null ? false : i.data[k]) === v);
   if (!id && m === "GET") {
-    const items = (await wf.items(c.id)).filter(visible);
+    const items = (await wf.items(c.id)).filter(visible).map((i) => showBreaks(schema, i));
     return json({ key, title: c.title || schema.name, singular: c.singular || schema.singular, sort: c.sort || "name", canDelete: !c.noDelete, fields: schema.fields, refs: Object.fromEntries(schema.fields.filter((f) => f.ref).map((f) => [f.slug, refLists[f.ref]])), items });
   }
   if (!id && m === "POST") {
@@ -438,16 +455,16 @@ async function cms(req, env, url, rest) {
     }
     const fieldData = { ...extra, slug: s };
     for (const [k, v] of Object.entries(data)) if (!(v == null && k in extra)) fieldData[k] = v; // empty field keeps the default
-    return json({ item: await wf.createItem(c.id, fieldData) });
+    return json({ item: showBreaks(schema, await wf.createItem(c.id, fieldData)) });
   }
   if (!/^[0-9a-f]{24}$/.test(id || "")) fail("Not found", 404);
   if (!op && m === "PATCH") {
     let item = await wf.updateItem(c.id, id, await input());
     if (item.status !== "draft") { await wf.publishItem(c.id, id); item = await wf.getItem(c.id, id); }
-    return json({ item });
+    return json({ item: showBreaks(schema, item) });
   }
-  if (op === "publish" && m === "POST") { await wf.publishItem(c.id, id); return json({ item: await wf.getItem(c.id, id) }); }
-  if (op === "unpublish" && m === "POST") { await wf.unpublishItem(c.id, id); return json({ item: await wf.getItem(c.id, id) }); }
+  if (op === "publish" && m === "POST") { await wf.publishItem(c.id, id); return json({ item: showBreaks(schema, await wf.getItem(c.id, id)) }); }
+  if (op === "unpublish" && m === "POST") { await wf.unpublishItem(c.id, id); return json({ item: showBreaks(schema, await wf.getItem(c.id, id)) }); }
   if (!op && m === "DELETE") {
     if (c.noDelete) fail("Questo elemento non si può eliminare da qui: puoi ritirarlo dal sito");
     await wf.deleteItem(c.id, id); return json({ ok: true });
@@ -471,6 +488,30 @@ async function uploadImage(req, env, url) {
   return json({ url: url.origin + "/f/" + encodeKey(key) });
 }
 
+// Copy an object (with its thumbnail and preview) to a new key, check the copy, then delete the original.
+// Used to rename a file and to move it to another folder.
+async function moveObject(env, src, dst, what) {
+  const ren = what === "rename";
+  if (dst === src) return { ok: true, key: dst };
+  const [srcHead, dstHead] = await Promise.all([env.MEDIA.head(src), env.MEDIA.head(dst)]);
+  // Retried request whose first attempt already went through
+  if (!srcHead && dstHead) return { ok: true, key: dst };
+  if (!srcHead) fail("File non trovato, ricarica la pagina", 404);
+  if (dstHead) fail(ren ? "In questa cartella esiste già un file con questo nome" : "Nella cartella di destinazione esiste già un file con questo nome", 409);
+  const obj = await env.MEDIA.get(src);
+  if (!obj) fail("File non trovato, ricarica la pagina", 404);
+  if (obj.size > 4.9 * 1024 ** 3) { await obj.body.cancel(); fail(ren ? "I file oltre 4,9 GB non si possono rinominare: caricalo di nuovo con il nome nuovo" : "I file oltre 4,9 GB non si possono spostare: caricalo di nuovo nella cartella giusta", 413); }
+  await env.MEDIA.put(dst, obj.body, { httpMetadata: obj.httpMetadata, customMetadata: obj.customMetadata });
+  for (const d of ["thumb", "preview"]) {
+    const o = await env.MEDIA.get(DERIVED + src + "." + d + ".jpg");
+    if (o) await env.MEDIA.put(DERIVED + dst + "." + d + ".jpg", o.body, { httpMetadata: o.httpMetadata });
+  }
+  const check = await env.MEDIA.head(dst);
+  if (!check || check.size !== obj.size) fail((ren ? "Rinomina" : "Spostamento") + " non riuscito, il file originale è stato mantenuto", 500);
+  await env.MEDIA.delete([src, DERIVED + src + ".thumb.jpg", DERIVED + src + ".preview.jpg"]);
+  return { ok: true, key: dst };
+}
+
 async function admin(req, env, url, action) {
   const m = req.method;
   if (action.startsWith("cms/")) return cms(req, env, url, action.slice(4));
@@ -482,24 +523,16 @@ async function admin(req, env, url, action) {
     const src = targetKey(url);
     const folder = src.slice(0, src.lastIndexOf("/"));
     const dst = folder + "/" + cleanName(url.searchParams.get("to") || "");
-    if (dst === src) return json({ ok: true, key: dst });
-    const [srcHead, dstHead] = await Promise.all([env.MEDIA.head(src), env.MEDIA.head(dst)]);
-    // Retried request whose first attempt already went through
-    if (!srcHead && dstHead) return json({ ok: true, key: dst });
-    if (!srcHead) fail("File non trovato, ricarica la pagina", 404);
-    if (dstHead) fail("In questa cartella esiste già un file con questo nome", 409);
-    const obj = await env.MEDIA.get(src);
-    if (!obj) fail("File non trovato, ricarica la pagina", 404);
-    if (obj.size > 4.9 * 1024 ** 3) { await obj.body.cancel(); fail("I file oltre 4,9 GB non si possono rinominare: caricalo di nuovo con il nome nuovo", 413); }
-    await env.MEDIA.put(dst, obj.body, { httpMetadata: obj.httpMetadata, customMetadata: obj.customMetadata });
-    for (const d of ["thumb", "preview"]) {
-      const o = await env.MEDIA.get(DERIVED + src + "." + d + ".jpg");
-      if (o) await env.MEDIA.put(DERIVED + dst + "." + d + ".jpg", o.body, { httpMetadata: o.httpMetadata });
-    }
-    const check = await env.MEDIA.head(dst);
-    if (!check || check.size !== obj.size) fail("Rinomina non riuscita, il file originale è stato mantenuto", 500);
-    await env.MEDIA.delete([src, DERIVED + src + ".thumb.jpg", DERIVED + src + ".preview.jpg"]);
-    return json({ ok: true, key: dst });
+    return json(await moveObject(env, src, dst, "rename"));
+  }
+  if (action === "move" && m === "POST") {
+    // Move one file to another document folder (same relative path: sub-folders are kept)
+    const from = cleanFolder(url.searchParams.get("folder") || "");
+    const to = cleanFolder(url.searchParams.get("to") || "");
+    if (from.split("/").length !== 2 || to.split("/").length !== 2) fail("Cartella non valida");
+    if (from === to) fail("Il file è già in questa cartella");
+    const path = cleanPath(url.searchParams.get("name") || "");
+    return json(await moveObject(env, from + "/" + path, to + "/" + path, "move"));
   }
   if (action === "put" && m === "PUT") {
     // Small files and derived images in a single request (< 95 MB)

@@ -268,3 +268,16 @@ h1, h2, h3, .head h2, .modal-box h2 { font-weight: 500; letter-spacing: -0.02em;
 .imgbtns label.btn { cursor: pointer; }
 .doc .ic.logo-ic { background: #fff; border: 1px solid var(--line); padding: 6px; }
 .doc .ic.logo-ic img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+
+/* Move files to another document */
+.mv-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 18px 0 8px; }
+.mv-list { border: 1px solid var(--line); border-radius: 12px; max-height: 280px; overflow: auto; }
+.mv-list label { display: flex; align-items: center; gap: 10px; padding: 9px 12px; cursor: pointer; font-size: 14px; }
+.mv-list label + label { border-top: 1px solid var(--line); }
+.mv-list label:hover { background: var(--soft); }
+.mv-list span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mv-list em { margin-left: auto; font-style: normal; color: var(--mute); font-size: 12px; white-space: nowrap; }
+.mv-list .st-ok em { color: #1c7c45; } .mv-list .st-err em { color: var(--err); white-space: normal; text-align: right; }
+#mv-to { width: 100%; }
+.field textarea { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font: inherit; font-size: 15px; line-height: 1.5; background: #fff; color: var(--ink); width: 100%; min-height: 120px; resize: vertical; }
+.field textarea:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px rgba(19,27,44,.12); }

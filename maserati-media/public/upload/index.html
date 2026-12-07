@@ -222,6 +222,20 @@
 </div>
 
 <!-- Confirm -->
+<div class="modal" id="m-move" hidden>
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="mv-title">
+    <h2 id="mv-title">Sposta file</h2>
+    <p>Scegli i file da spostare e il documento di destinazione. I file spariscono da questo documento e compaiono nell’altro; le sottocartelle vengono mantenute.</p>
+    <label class="field"><span>Documento di destinazione</span><select id="mv-to"></select></label>
+    <div class="mv-head"><b id="mv-count"></b><button class="btn small ghost" type="button" id="mv-all">Seleziona tutti</button></div>
+    <div class="mv-list" id="mv-list"></div>
+    <div class="form-foot">
+      <button class="btn ghost" type="button" id="mv-no">Annulla</button>
+      <button class="btn primary" type="button" id="mv-yes">Sposta</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal" id="m-confirm" hidden>
   <div class="modal-box small" role="alertdialog" aria-modal="true" aria-labelledby="c-title">
     <h2 id="c-title"></h2>

@@ -415,7 +415,7 @@
       var th = f.thumb ? ' style="background-image:url(\'' + esc(f.thumb) + '\')"' : "";
       var ext = (/\.([^.]+)$/.exec(f.name) || [0, "FILE"])[1].toUpperCase().slice(0, 4);
       return head + '<div class="f' + (f.dir ? " in" : "") + '" data-i="' + idx + '"><div class="th"' + th + ">" + (f.thumb ? "" : esc(ext)) + '</div><div class="nm"><b title="' + esc(f.path || f.name) + '">' + esc(f.name) + "</b><span>" + size(f.size) + (f.width ? " · " + f.width + "×" + f.height : "") + (f.pages ? " · " + f.pages + " pagine" : "") + "</span></div>" +
-        '<div class="acts"><a href="' + esc(f.url) + '" target="_blank" rel="noopener">Apri</a><button type="button" data-a="rename">Rinomina</button><button type="button" class="del" data-a="delete">Elimina</button></div></div>';
+        '<div class="acts"><a href="' + esc(f.url) + '" target="_blank" rel="noopener">Apri</a><button type="button" data-a="rename">Rinomina</button><button type="button" data-a="move">Sposta</button><button type="button" class="del" data-a="delete">Elimina</button></div></div>';
     }).join("") : '<div class="none">Ancora nessun file. Trascina file o cartelle nel riquadro qui sopra.</div>';
   }
   $("files").addEventListener("click", function (e) {
@@ -438,6 +438,7 @@
       });
     }
     if (a.dataset.a === "rename") startRename(row, f, folder);
+    if (a.dataset.a === "move") openMove(f, folder);
   });
   function startRename(row, f, folder) {
     var nm = row.querySelector(".nm"), acts = row.querySelector(".acts"), old = nm.innerHTML;
@@ -460,6 +461,55 @@
         return api("/api/admin/rename?" + qs({ folder: folder, name: f.path || f.name, to: to }), { method: "POST", timeout: 600000 }).then(function () { toast("File rinominato"); return loadFiles(); });
       });
     };
+  }
+
+  // Move files of the open document to another document (the worker copies, checks, then deletes the original)
+  function openMove(first, folder) {
+    var m = $("m-move"), sel = $("mv-to"), list = $("mv-list"), yes = $("mv-yes"), files = S.files.slice(), moving = false, moved = 0;
+    var opts = S.brands.map(function (b) {
+      var docs = S.docs.filter(function (d) { return d.brand === b.id && d.folder !== folder; }).sort(function (x, y) { return x.name.localeCompare(y.name, "it", { numeric: true }); });
+      return docs.length ? '<optgroup label="' + esc(b.name) + '">' + docs.map(function (d) { return '<option value="' + d.id + '">' + esc(d.name) + " (" + esc(typeLabel(d.type)) + (d.status === "draft" ? ", bozza" : "") + ")</option>"; }).join("") + "</optgroup>" : "";
+    }).join("");
+    if (!opts) return toast("Non ci sono altri documenti in cui spostare i file: creane prima uno", true);
+    sel.innerHTML = '<option value="">Scegli…</option>' + opts;
+    list.innerHTML = files.map(function (f, i) {
+      return '<label data-i="' + i + '"><input type="checkbox"' + (f.key === first.key ? " checked" : "") + "><span title=\"" + esc(f.path || f.name) + '">' + esc(f.path || f.name) + "</span><em>" + size(f.size) + "</em></label>";
+    }).join("");
+    function picked() { return Array.prototype.filter.call(list.querySelectorAll("input"), function (c) { return c.checked && !c.disabled; }); }
+    function sync() {
+      var n = picked().length;
+      $("mv-count").textContent = n === 1 ? "1 file selezionato" : n + " file selezionati";
+      yes.disabled = moving || !n || !sel.value; yes.textContent = n > 1 ? "Sposta " + n + " file" : "Sposta";
+      $("mv-all").textContent = n === list.querySelectorAll("input:not(:disabled)").length && n ? "Deseleziona tutti" : "Seleziona tutti";
+    }
+    function close() { if (moving) return; m.hidden = true; list.onchange = sel.onchange = yes.onclick = $("mv-no").onclick = $("mv-all").onclick = m.onkeydown = m.onclick = null; if (moved) { refreshStats(); loadFiles(); } }
+    list.onchange = sel.onchange = sync;
+    $("mv-all").onclick = function () { var all = list.querySelectorAll("input:not(:disabled)"), on = picked().length !== all.length; Array.prototype.forEach.call(all, function (c) { c.checked = on; }); sync(); };
+    $("mv-no").onclick = close;
+    m.onclick = function (e) { if (e.target === m) close(); };
+    m.onkeydown = function (e) { if (e.key === "Escape") close(); };
+    yes.onclick = function () {
+      var d = docById(sel.value), todo = picked(); if (!d || !todo.length) return;
+      moving = true; sel.disabled = true; yes.classList.add("busy"); sync();
+      var failed = 0;
+      // The destination document may not have its media folder yet
+      (d.folder ? Promise.resolve(d.folder) : api("/api/admin/docs/" + d.id + "/folder", { method: "POST" }).then(function (j) { putDoc(j.doc); return j.doc.folder; })).then(function (to) {
+        return todo.reduce(function (p, c) {
+          return p.then(function () {
+            var row = c.closest("label"), f = files[+row.dataset.i], em = row.querySelector("em");
+            em.textContent = "Sposto…"; row.scrollIntoView({ block: "nearest" });
+            return api("/api/admin/move?" + qs({ folder: folder, name: f.path || f.name, to: to }), { method: "POST", timeout: 600000 }).then(function () {
+              moved++; row.className = "st-ok"; em.textContent = "Spostato"; c.checked = false; c.disabled = true;
+            }, function (err) { failed++; row.className = "st-err"; em.textContent = err.message; });
+          });
+        }, Promise.resolve());
+      }).catch(function (err) { failed++; toast(err.message, true); }).then(function () {
+        moving = false; sel.disabled = false; yes.classList.remove("busy"); sync();
+        if (!failed) { toast(moved === 1 ? "File spostato in “" + d.name + "”" : moved + " file spostati in “" + d.name + "”"); close(); }
+        else toast(failed === 1 ? "Un file non è stato spostato: vedi il motivo nell’elenco" : failed + " file non sono stati spostati: vedi il motivo nell’elenco", true);
+      });
+    };
+    m.hidden = false; sync(); sel.focus();
   }
 
   // Older documents get their media folder when the first files are added
@@ -567,6 +617,7 @@
         var sel = v || [];
         return '<div class="field full"><span>' + label + '</span><div class="multi" id="' + id + '">' + (j.refs[f.slug] || []).map(function (o) { return '<label class="chipbox"><input type="checkbox" value="' + o.id + '"' + (sel.indexOf(o.id) >= 0 ? " checked" : "") + "><span>" + esc(o.name) + "</span></label>"; }).join("") + "</div>" + hint + "</div>";
       }
+      if (f.multiline) return '<label class="field full"><span>' + label + '</span><textarea id="' + id + '" rows="5">' + esc(v == null ? "" : v) + "</textarea>" + (hint || '<small class="hint">Premi Invio per andare a capo: sul sito il testo va a capo nello stesso punto.</small>') + "</label>";
       var type = { Email: "email", Phone: "tel", Link: "url", Number: "number" }[f.type] || "text";
       return '<label class="field full"><span>' + label + '</span><input id="' + id + '" type="' + type + '"' + (f.max ? ' maxlength="' + f.max + '"' : "") + ' value="' + esc(v == null ? "" : v) + '">' + hint + "</label>";
     }).join("");

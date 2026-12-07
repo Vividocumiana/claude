@@ -1,0 +1,4 @@
+// Site script "maseratibreaks" (header). Long texts edited in the Press Kit Manager store a line break as a
+// space followed by an invisible character (U+2063), because Webflow single-line fields drop real line breaks.
+// This turns each marker into a real line break. Without the script the marker is invisible (plain space).
+document.addEventListener('DOMContentLoaded',function(){var M='⁣',w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,null),n,list=[];while((n=w.nextNode())){if(n.nodeValue.indexOf(M)>=0&&!/^(SCRIPT|STYLE|TEXTAREA|TITLE)$/.test(n.parentNode.nodeName))list.push(n);}list.forEach(function(t){var parts=t.nodeValue.split(M),f=document.createDocumentFragment();parts.forEach(function(p,i){if(i)f.appendChild(document.createElement('br'));p=i?p.replace(/^\s+/,''):p;p=i<parts.length-1?p.replace(/\s+$/,''):p;if(p)f.appendChild(document.createTextNode(p));});t.parentNode.replaceChild(f,t);});});
